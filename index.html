@@ -117,10 +117,12 @@ function guest(s) {
     s.people.filter(p => !p.mine).map(p => tick(p.id, esc(p.name) + (p.taken ? ' (taken)' : ''), p.taken ? 'disabled' : '')).join('') +
     btn('claim', 'Confirm my selection') + '</section>';
   $('app').innerHTML = h + btn('refresh', 'Refresh', '', 'alt');
+  scrollTo({ top: 0, behavior: 'smooth' });
 }
 function reveal(s, id) {
   const me = s.people.find(p => p.id === id);
   $('app').innerHTML = '<section><h2>' + esc(me.name) + ', you’re giving to</h2><div class="gift" id="gift"><div class="lid"></div></div><p class="who">' + esc(s.to) + '</p>' + header(s) + btn('refresh', 'Done', '', 'alt') + '</section>';
+  scrollTo({ top: 0, behavior: 'smooth' });
   setTimeout(() => $('gift') && $('gift').classList.add('open'), 1800);
 }
 
