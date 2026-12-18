@@ -126,9 +126,11 @@ function guest(s) {
     : s.drawn ? btn('open', 'Open to reveal', p.id)
     : '<p>The draw hasn’t happened yet. Come back soon.</p>') +
     (p.to ? '' : btn('unclaim', 'Wrong name? Change it', p.id, 'alt')) + '</section>').join('');
-  if (mine.length < 2) h += '<section><h2>Pick your name</h2>' +
-    s.people.filter(p => !p.mine).map(p => tick(p.id, esc(p.name) + (p.taken ? ' (taken)' : ''), p.taken ? 'disabled' : '')).join('') +
-    btn('claim', 'Confirm my selection') + '</section>';
+  const left = mine.length ? s.left : 1;
+  if (left > 0) h += '<section><h2>' + (mine.length ? 'Select another name' : 'Select your name') + '</h2>' +
+    (mine.length ? '<p>You can select ' + left + ' more name' + (left > 1 ? 's' : '') + '.</p>' : '') +
+    s.people.filter(p => !p.mine).map(p => p.taken ? '<div class="row"><span>' + esc(p.name) + ' (taken)</span></div>'
+      : btn('pick', esc(p.name), p.id, 'alt')).join('') + '</section>';
   $('app').innerHTML = h + btn('refresh', 'Refresh', '', 'alt');
   scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -146,6 +148,9 @@ function admin(s) {
   const name = id => esc((s.people.find(p => p.id === id) || {}).name);
   const opts = s.people.map(p => '<option value="' + p.id + '">' + esc(p.name) + '</option>').join('');
   const page = location.href.split('#')[0];
+  const extraSel = p => '<select data-x="' + p.id + '" aria-label="Names allowed for ' + esc(p.name) + '">' +
+    [0, 1, 2, 3, 4, 5].map(n => '<option value="' + n + '"' + ((p.extra || 0) === n ? ' selected' : '') + '>' +
+      (n ? 'Can select ' + (n + 1) + ' names' : 'Can select 1 name') + '</option>').join('') + '</select>';
   const link = (label, url) => '<label>' + label + '<input readonly value="' + esc(url) + '" onfocus="this.select()"></label>';
   const rules = (kind, title, help, verb) => {
     let r = '<section><h2>' + title + '</h2><p>' + help + '</p>';
@@ -163,7 +168,7 @@ function admin(s) {
   h += s.people.map(p => '<div class="row"><span>' +
     (editing === p.id ? '<input id="rn" value="' + esc(p.name) + '">' : '<b>' + esc(p.name) + '</b>') +
     (s.drawn ? '<br>' + (p.opened ? 'Opened ✅' : 'Not opened') : '') +
-    (s.drawn && show ? '<br>Gives to ' + name(p.to) : '') + '</span>' +
+    (s.drawn && show ? '<br>Gives to ' + name(p.to) : '') + '<br>' + extraSel(p) + '</span>' +
     (s.drawn ? '' : (editing === p.id ? btn('saveName', 'Save name', p.id) : btn('rename', 'Rename', p.id, 'alt')) + btn('remove', 'Remove', p.id)) +
     (p.claimed ? btn('release', 'Release claim', p.id, 'alt') : '') + '</div>').join('') + '</section>';
   h += rules('ex', 'Exclusions', 'Choose a person, then tick everyone they must not give to.', 'cannot give to');
@@ -190,7 +195,9 @@ function fill(kind) {
   });
 }
 $('app').onchange = e => {
-  if (e.target.tagName === 'SELECT') { pick[e.target.id] = e.target.value; fill(e.target.id); }
+  const t = e.target;
+  if (t.dataset.x) return run('extra', { id: t.dataset.x, n: t.value }, s => { admin(s); say('Saved ✓'); setTimeout(() => say(''), 2000); });
+  if (t.tagName === 'SELECT') { pick[t.id] = t.value; fill(t.id); }
 };
 $('app').onclick = e => {
   const b = e.target.closest('button');
@@ -200,11 +207,8 @@ $('app').onclick = e => {
     if (a === 'join') email = $('email').value;
     if (a === 'open') return run(a, { email, id }, s => reveal(s, id));
     if (a === 'unclaim') return run(a, { email, id }, guest);
-    const ids = checked('#app');
-    if (a === 'claim') {
-      if (!ids.length || ids.length > 2) return say('Pick one or two names.');
-    }
-    return run(a === 'claim' ? a : 'join', { email, ids }, guest);
+    if (a === 'pick') return run('claim', { email, id }, guest);
+    return run('join', { email }, guest);
   }
   if (a === 'go') { location.hash = 'k=' + KEY + (id ? '&e=' + id : ''); return; }
   if (a === 'create') return run(a, { name: $('newname').value }, home);
