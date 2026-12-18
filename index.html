@@ -113,7 +113,8 @@ function guest(s) {
   h += mine.map(p => '<section><h2>' + esc(p.name) + ', you are Secret Santa to' + (p.to ? '' : ' …') + '</h2>' +
     (p.to ? '<p class="who shown">' + esc(p.to) + '</p>'
     : s.drawn ? btn('open', 'Open to reveal', p.id)
-    : '<p>The draw hasn’t happened yet. Come back soon.</p>') + '</section>').join('');
+    : '<p>The draw hasn’t happened yet. Come back soon.</p>') +
+    (p.to ? '' : btn('unclaim', 'Wrong name? Change it', p.id, 'alt')) + '</section>').join('');
   if (mine.length < 2) h += '<section><h2>Pick your name</h2>' +
     s.people.filter(p => !p.mine).map(p => tick(p.id, esc(p.name) + (p.taken ? ' (taken)' : ''), p.taken ? 'disabled' : '')).join('') +
     btn('claim', 'Confirm my selection') + '</section>';
@@ -181,6 +182,7 @@ $('app').onclick = e => {
   if (!KEY) {
     if (a === 'join') email = $('email').value;
     if (a === 'open') return run(a, { email, id }, s => reveal(s, id));
+    if (a === 'unclaim') return run(a, { email, id }, guest);
     const ids = checked('#app');
     if (a === 'claim') {
       if (!ids.length || ids.length > 2) return say('Pick one or two names.');
