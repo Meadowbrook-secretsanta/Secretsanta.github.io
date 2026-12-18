@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Meadowbrook Secret Santa</title>
 <script>
-const API = 'https://script.google.com/macros/s/AKfycby0-gH5WQ5coso_edayIb5U1_f6CawbaQsfmSi1u0GtAJAfKhsFjGdg2dT_RHFFcAg1/exec';
+const API = 'https://script.google.com/macros/s/AKfycbxpHbO4HbeOazHYaecP2ZHDyhYrgUma8w19EZ_j3ROZ_wn4SkEOVdmEZGpRvFyCTCm8fg/exec';
 </script>
 <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -68,6 +68,7 @@ input{color-scheme:dark}
 </main>
 <script>
 const KEY = (location.hash.match(/k=(\w+)/) || [])[1] || '';
+const EV = (location.hash.match(/e=(\w+)/) || [])[1] || '';
 onhashchange = () => location.reload();
 const $ = id => document.getElementById(id);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -80,7 +81,7 @@ const checked = sel => [...document.querySelectorAll(sel + ' input:checked')].ma
 function run(action, data, done) {
   say('One moment…');
   lock(true);
-  fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify({ key: KEY, action, data }) })
+  fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify({ key: KEY, action, data, ev: EV }) })
     .then(r => r.json())
     .then(r => { lock(false); say(r.error || ''); if (!r.error) done(r.ok); },
           () => { lock(false); say('Could not connect. Check your internet and try again.'); });
@@ -154,8 +155,8 @@ function admin(s) {
     return r + Object.keys(s[kind]).map(id => '<div class="row"><span><b>' + name(id) + '</b> ' + verb + ' ' + s[kind][id].map(name).join(', ') + '</span>' +
       (s.drawn ? '' : btn('clear', 'Clear', kind + ':' + id, 'alt')) + '</div>').join('') + '</section>';
   };
-  let h = '<section><h2>Organiser dashboard</h2><input id="ename" placeholder="Event name" value="' + esc(s.name) + '"><input id="budget" placeholder="Gift budget" value="' + esc(s.budget) + '">' + '<label>Event date<input id="edate" type="date" value="' + esc(s.date) + '"></label>' + btn('details', 'Save event') +
-    link('Share this with participants', page) + link('Your private link (never share)', page + '#k=' + KEY) + '</section>';
+  let h = btn('go', '← All my events', '', 'alt') + '<section><h2>Organiser dashboard</h2><input id="ename" placeholder="Event name" value="' + esc(s.name) + '"><input id="budget" placeholder="Gift budget" value="' + esc(s.budget) + '">' + '<label>Event date<input id="edate" type="date" value="' + esc(s.date) + '"></label>' + btn('details', 'Save event') +
+    link('Share this with participants', page + '#e=' + EV) + link('Your private link (never share)', page + '#k=' + KEY + '&e=' + EV) + '</section>';
   h += '<section><h2>Participants (' + s.people.length + ')</h2>';
   if (!s.drawn) h += '<input id="names" placeholder="Names, separated by commas">' + btn('add', 'Add participants');
   h += s.people.map(p => '<div class="row"><span>' +
@@ -170,6 +171,12 @@ function admin(s) {
   $('app').innerHTML = h + btn('refresh', 'Refresh', '', 'alt');
   fill('ex');
   fill('inc');
+}
+function home(r) {
+  $('title').textContent = 'Your events';
+  $('app').innerHTML = '<section><h2>Create an event</h2><input id="newname" placeholder="Event name, e.g. Office Secret Santa">' + btn('create', 'Create event') + '</section><section><h2>Your events (' + r.events.length + ')</h2>' +
+    r.events.map(e => '<div class="row"><span><b>' + esc(e.name) + '</b><br>' + e.count + ' people' + (e.drawn ? ', drawn ✅' : '') + '</span>' +
+      btn('go', 'Open', e.id) + btn('drop', 'Delete', e.id, 'alt') + '</div>').join('') + '</section>';
 }
 function fill(kind) {
   const sel = $(kind);
@@ -198,6 +205,9 @@ $('app').onclick = e => {
     }
     return run(a === 'claim' ? a : 'join', { email, ids }, guest);
   }
+  if (a === 'go') { location.hash = 'k=' + KEY + (id ? '&e=' + id : ''); return; }
+  if (a === 'create') return run(a, { name: $('newname').value }, home);
+  if (a === 'drop') return sure(b) && run(a, { ev: id }, home);
   if (a === 'show') { show = !show; return admin(S); }
   if (a === 'rename') { editing = id; return admin(S); }
   if (['remove', 'release', 'undo'].includes(a) && !sure(b)) return;
@@ -220,7 +230,7 @@ $('app').onclick = e => {
     if (act !== 'refresh') { say('Saved ✓'); setTimeout(() => say(''), 2000); }
   });
 };
-KEY ? run('get', {}, admin) : run('info', {}, start);
+KEY ? (EV ? run('get', {}, admin) : run('list', {}, home)) : run('info', {}, start);
 
 /* Snow */
 const c = $('snow'), x = c.getContext('2d');
