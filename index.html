@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Meadowbrook Secret Santa</title>
+<title>Secret Santa</title>
 <script>
 const API = 'https://script.google.com/macros/s/AKfycbxpHbO4HbeOazHYaecP2ZHDyhYrgUma8w19EZ_j3ROZ_wn4SkEOVdmEZGpRvFyCTCm8fg/exec';
 </script>
@@ -62,7 +62,7 @@ input{color-scheme:dark}
 <g fill="#101a38"><circle cx="154" cy="42" r="2.5"/><circle cx="166" cy="42" r="2.5"/><circle cx="160" cy="76" r="3"/><circle cx="160" cy="88" r="3"/></g>
 <path fill="#ff9f43" d="m160 47 18 4-18 3z"/>
 </svg>
-<h1 id="title">Meadowbrook Secret Santa</h1>
+<h1 id="title">Secret Santa</h1>
 <p id="msg" role="status"></p>
 <div id="app"></div>
 </main>
@@ -102,7 +102,7 @@ function info(s) {
   return bits.length ? '<p class="small">' + bits.map(esc).join('<br>') + '</p>' : '';
 }
 function header(s, hide) {
-  $('title').textContent = s.name || 'Meadowbrook Secret Santa';
+  $('title').textContent = s.name || 'Secret Santa';
   return s.budget && !hide ? '<h2>Gift budget: ' + esc(s.budget) + '</h2>' : '';
 }
 const btn = (act, label, id, cls) =>
