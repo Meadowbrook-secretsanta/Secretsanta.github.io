@@ -103,17 +103,18 @@ const tick = (value, label, extra) =>
 /* Participant */
 function start(s) {
   $('app').innerHTML = header(s) + '<section><label for="email">Your email address</label><input id="email" type="email" autocomplete="email">' +
-    btn('join', 'Continue') + '<p>Use the same email each time to get back to your gift.</p></section>';
+    '<p>🔒 Your email will not be shared with anyone, and it won’t be shown to the organiser or other participants. Use the same email each time to get back to your gift.</p>' +
+    btn('join', 'Continue') + '</section>';
 }
 function guest(s) {
   S = s;
   const mine = s.people.filter(p => p.mine);
   let h = header(s);
-  if (mine.length) h += '<section><h2>Your Secret Santa</h2>' + mine.map(p =>
-    p.to ? '<p>' + esc(p.name) + ', you’re giving to</p><p class="who shown">' + esc(p.to) + '</p>'
-    : s.drawn ? btn('open', 'Open the gift for ' + esc(p.name), p.id)
-    : '<p>' + esc(p.name) + ': you’re in. Come back after the draw.</p>').join('') + '</section>';
-  if (mine.length < 2) h += '<section><h2>Who are you?</h2><p>Pick your name, or two if you’re drawing for two. Your choice is locked once confirmed.</p>' +
+  h += mine.map(p => '<section><h2>' + esc(p.name) + ', you are Secret Santa to' + (p.to ? '' : ' …') + '</h2>' +
+    (p.to ? '<p class="who shown">' + esc(p.to) + '</p>'
+    : s.drawn ? btn('open', 'Open to reveal', p.id)
+    : '<p>The draw hasn’t happened yet. Come back soon.</p>') + '</section>').join('');
+  if (mine.length < 2) h += '<section><h2>Pick your name</h2>' +
     s.people.filter(p => !p.mine).map(p => tick(p.id, esc(p.name) + (p.taken ? ' (taken)' : ''), p.taken ? 'disabled' : '')).join('') +
     btn('claim', 'Confirm my selection') + '</section>';
   $('app').innerHTML = h + btn('refresh', 'Refresh', '', 'alt');
@@ -121,7 +122,7 @@ function guest(s) {
 }
 function reveal(s, id) {
   const me = s.people.find(p => p.id === id);
-  $('app').innerHTML = '<section><h2>' + esc(me.name) + ', you’re giving to</h2><div class="gift" id="gift"><div class="lid"></div></div><p class="who">' + esc(s.to) + '</p>' + header(s) + btn('refresh', 'Done', '', 'alt') + '</section>';
+  $('app').innerHTML = '<section><h2>' + esc(me.name) + ', you are Secret Santa to</h2><div class="gift" id="gift"><div class="lid"></div></div><p class="who">' + esc(s.to) + '</p>' + header(s) + btn('refresh', 'Done', '', 'alt') + '</section>';
   scrollTo({ top: 0, behavior: 'smooth' });
   setTimeout(() => $('gift') && $('gift').classList.add('open'), 1800);
 }
@@ -149,10 +150,10 @@ function admin(s) {
   if (!s.drawn) h += '<input id="names" placeholder="Names, separated by commas">' + btn('add', 'Add participants');
   h += s.people.map(p => '<div class="row"><span>' +
     (editing === p.id ? '<input id="rn" value="' + esc(p.name) + '">' : '<b>' + esc(p.name) + '</b>') + '<br>' +
-    (p.email ? esc(p.email) : 'Not claimed yet') + (p.opened ? ', opened ✅' : s.drawn ? ', not opened' : '') +
+    (p.claimed ? 'Claimed' : 'Not claimed yet') + (p.opened ? ', opened ✅' : s.drawn ? ', not opened' : '') +
     (s.drawn && show ? '<br>Gives to ' + name(p.to) : '') + '</span>' +
     (s.drawn ? '' : (editing === p.id ? btn('saveName', 'Save name', p.id) : btn('rename', 'Rename', p.id, 'alt')) + btn('remove', 'Remove', p.id)) +
-    (p.email ? btn('release', 'Release email', p.id, 'alt') : '') + '</div>').join('') + '</section>';
+    (p.claimed ? btn('release', 'Release claim', p.id, 'alt') : '') + '</div>').join('') + '</section>';
   h += rules('ex', 'Exclusions', 'Choose a person, then tick everyone they must not give to.', 'cannot give to');
   h += rules('inc', 'Inclusions', 'Choose a person, then tick their possible matches. The draw picks one.', 'gets one of');
   h += s.drawn ? btn('show', show ? 'Hide assignments' : 'View all assignments') + btn('undo', 'Undo draw', '', 'alt') : btn('draw', 'Generate the draw');
