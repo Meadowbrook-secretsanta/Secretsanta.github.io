@@ -159,8 +159,8 @@ function admin(s) {
   h += '<section><h2>Participants (' + s.people.length + ')</h2>';
   if (!s.drawn) h += '<input id="names" placeholder="Names, separated by commas">' + btn('add', 'Add participants');
   h += s.people.map(p => '<div class="row"><span>' +
-    (editing === p.id ? '<input id="rn" value="' + esc(p.name) + '">' : '<b>' + esc(p.name) + '</b>') + '<br>' +
-    (p.claimed ? 'Claimed' : 'Not claimed yet') + (p.opened ? ', opened ✅' : s.drawn ? ', not opened' : '') +
+    (editing === p.id ? '<input id="rn" value="' + esc(p.name) + '">' : '<b>' + esc(p.name) + '</b>') +
+    (s.drawn ? '<br>' + (p.opened ? 'Opened ✅' : 'Not opened') : '') +
     (s.drawn && show ? '<br>Gives to ' + name(p.to) : '') + '</span>' +
     (s.drawn ? '' : (editing === p.id ? btn('saveName', 'Save name', p.id) : btn('rename', 'Rename', p.id, 'alt')) + btn('remove', 'Remove', p.id)) +
     (p.claimed ? btn('release', 'Release claim', p.id, 'alt') : '') + '</div>').join('') + '</section>';
