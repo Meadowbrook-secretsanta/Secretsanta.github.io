@@ -62,7 +62,7 @@ input{color-scheme:dark}
 <g fill="#101a38"><circle cx="154" cy="42" r="2.5"/><circle cx="166" cy="42" r="2.5"/><circle cx="160" cy="76" r="3"/><circle cx="160" cy="88" r="3"/></g>
 <path fill="#ff9f43" d="m160 47 18 4-18 3z"/>
 </svg>
-<h1 id="title">Secret Santa</h1>
+<h1 id="title">Secret Santa loading…</h1>
 <p id="msg" role="status"></p>
 <div id="app"></div>
 </main>
@@ -75,6 +75,7 @@ const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => '&#' + c.ch
 let S, email = '', show = false, editing = '';
 const pick = { ex: '', inc: '' };
 const say = t => $('msg').textContent = t;
+const unload = () => { if ($('title').textContent.endsWith('loading…')) $('title').textContent = 'Secret Santa'; };
 const lock = v => document.querySelectorAll('button').forEach(b => b.disabled = v);
 const checked = sel => [...document.querySelectorAll(sel + ' input:checked')].map(c => c.value);
 
@@ -83,8 +84,8 @@ function run(action, data, done) {
   lock(true);
   fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify({ key: KEY, action, data, ev: EV }) })
     .then(r => r.json())
-    .then(r => { lock(false); say(r.error || ''); if (!r.error) done(r.ok); },
-          () => { lock(false); say('Could not connect. Check your internet and try again.'); });
+    .then(r => { lock(false); unload(); say(r.error || ''); if (!r.error) done(r.ok); },
+          () => { lock(false); unload(); say('Could not connect. Check your internet and try again.'); });
 }
 // Two taps instead of a pop-up box
 function sure(b) {
