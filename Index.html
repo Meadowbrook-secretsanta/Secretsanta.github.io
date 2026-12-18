@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meadowbrook Secret Santa</title>
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbwrwGvuglHLXOKu92GT6OXoEm-HjcrGnxDP3Bna12hLdf4ph85Ngs5oDorhGJSAq7vr/exec';
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(#03040b,#0b1533) fixed;color:#f5f7ff;font:17px/1.5 Nunito,sans-serif}
+canvas{position:fixed;inset:0;pointer-events:none;z-index:9}
+main{max-width:620px;margin:auto;padding:0 16px 40px}
+h1,h2{font-family:'Mountains of Christmas',cursive;text-align:center;margin:8px 0;line-height:1.15}
+h1{font-size:2.8rem}h2{font-size:1.8rem;color:#ffb866}
+.lights{display:flex;justify-content:space-around;border-top:2px solid #1f7a4a;margin-bottom:8px}
+.lights i{width:10px;height:16px;border-radius:50%;background:#ff9f43;box-shadow:0 0 12px 3px currentColor;color:#ff9f43;animation:glow 2s infinite alternate}
+.lights i:nth-child(odd){background:#e0364f;color:#e0364f;animation-delay:1s}
+@keyframes glow{to{opacity:.35}}
+svg{display:block;width:100%}
+section{background:#101a38;border:1px solid #1f7a4a;border-radius:18px;padding:16px;margin:14px 0}
+input,select,button{font:inherit;width:100%;min-height:50px;border-radius:12px;margin:5px 0;padding:10px 14px}
+input,select{background:#050816;color:#fff;border:1px solid #46557f}
+button{background:#b3263d;color:#fff;border:0;font-weight:700;cursor:pointer}
+button.alt{background:#14532d}
+button:disabled{opacity:.45}
+:focus-visible{outline:3px solid #ff9f43}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-bottom:1px solid #2a3760;padding:8px 0}
+.row span{flex:1 1 100%;overflow-wrap:anywhere}.row button{flex:1;width:auto;min-height:44px}
+label.row input{width:26px;min-height:26px}label.row span{flex:1}
+#msg{position:sticky;top:8px;z-index:8;background:#ff9f43;color:#1a0d00;padding:10px;border-radius:10px}
+#msg:empty{display:none}
+.gift{width:150px;height:120px;margin:80px auto 20px;position:relative;background:#b3263d;border-radius:6px}
+.gift:before,.lid:before{content:'';position:absolute;left:63px;width:24px;top:0;bottom:0;background:#ff9f43}
+.lid{position:absolute;left:-10px;top:-24px;width:170px;height:32px;background:#d0354e;border-radius:6px;transition:1s;animation:wiggle 1s 2}
+.open .lid{transform:translate(70px,-90px) rotate(35deg);opacity:0}
+@keyframes wiggle{25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+.who{text-align:center;font:700 2.4rem 'Mountains of Christmas';opacity:0;transform:translateY(40px) scale(.5);transition:1s .5s}
+.open + .who{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}canvas{display:none}}
+[hidden]{display:none!important}
+.who.shown{opacity:1;transform:none;transition:none;margin:0 0 12px}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<main>
+<div class="lights"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<svg viewBox="0 0 320 120" role="img" aria-label="A snowman among Christmas trees">
+<circle cx="270" cy="24" r="14" fill="#ffe2ad"/>
+<path fill="#14532d" d="M55 10 20 60h15L8 100h94L75 60h15zM255 40l-30 40h12l-20 28h76l-20-28h12z"/>
+<g fill="#ff9f43"><circle cx="55" cy="45" r="4"/><circle cx="40" cy="82" r="4"/><circle cx="255" cy="70" r="4"/></g>
+<g fill="#e0364f"><circle cx="70" cy="75" r="4"/><circle cx="270" cy="96" r="4"/></g>
+<path fill="#dfe8ff" d="M0 120v-18q80-16 160 0t160-4v22z"/>
+<g fill="#fff"><circle cx="160" cy="84" r="25"/><circle cx="160" cy="46" r="17"/></g>
+<path fill="#b3263d" d="M143 57h34v8h-8l4 20h-9l-4-20h-17zM147 33h26v-4h-5V12h-16v17h-5z"/>
+<g fill="#101a38"><circle cx="154" cy="42" r="2.5"/><circle cx="166" cy="42" r="2.5"/><circle cx="160" cy="76" r="3"/><circle cx="160" cy="88" r="3"/></g>
+<path fill="#ff9f43" d="m160 47 18 4-18 3z"/>
+</svg>
+<h1 id="title">Meadowbrook Secret Santa</h1>
+<p id="msg" role="status"></p>
+<div id="app"></div>
+</main>
+<script>
+const KEY = (location.hash.match(/k=(\w+)/) || [])[1] || '';
+onhashchange = () => location.reload();
+const $ = id => document.getElementById(id);
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+let S, email = '', show = false, editing = '';
+const pick = { ex: '', inc: '' };
+const say = t => $('msg').textContent = t;
+const lock = v => document.querySelectorAll('button').forEach(b => b.disabled = v);
+const checked = sel => [...document.querySelectorAll(sel + ' input:checked')].map(c => c.value);
+
+function run(action, data, done) {
+  say('One moment…');
+  lock(true);
+  fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify({ key: KEY, action, data }) })
+    .then(r => r.json())
+    .then(r => { lock(false); say(r.error || ''); if (!r.error) done(r.ok); },
+          () => { lock(false); say('Could not connect. Check your internet and try again.'); });
+}
+// Two taps instead of a pop-up box
+function sure(b) {
+  if (b.dataset.sure) return true;
+  const label = b.textContent;
+  b.dataset.sure = 1;
+  b.textContent = 'Tap again to confirm';
+  setTimeout(() => { delete b.dataset.sure; b.textContent = label; }, 4000);
+  return false;
+}
+function header(s) {
+  $('title').textContent = s.name || 'Meadowbrook Secret Santa';
+  return s.budget ? '<h2>Gift budget: ' + esc(s.budget) + '</h2>' : '';
+}
+const btn = (act, label, id, cls) =>
+  '<button class="' + (cls || '') + '" data-a="' + act + '" data-id="' + (id == null ? '' : id) + '">' + label + '</button>';
+const tick = (value, label, extra) =>
+  '<label class="row"><input type="checkbox" value="' + value + '" ' + (extra || '') + '><span>' + label + '</span></label>';
+
+/* Participant */
+function start(s) {
+  $('app').innerHTML = header(s) + '<section><label for="email">Your email address</label><input id="email" type="email" autocomplete="email">' +
+    btn('join', 'Continue') + '<p>Use the same email each time to get back to your gift.</p></section>';
+}
+function guest(s) {
+  S = s;
+  const mine = s.people.filter(p => p.mine);
+  let h = header(s);
+  if (mine.length) h += '<section><h2>Your Secret Santa</h2>' + mine.map(p =>
+    p.to ? '<p>' + esc(p.name) + ', you’re giving to</p><p class="who shown">' + esc(p.to) + '</p>'
+    : s.drawn ? btn('open', 'Open the gift for ' + esc(p.name), p.id)
+    : '<p>' + esc(p.name) + ': you’re in. Come back after the draw.</p>').join('') + '</section>';
+  if (mine.length < 2) h += '<section><h2>Who are you?</h2><p>Pick your name, or two if you’re drawing for two. Your choice is locked once confirmed.</p>' +
+    s.people.filter(p => !p.mine).map(p => tick(p.id, esc(p.name) + (p.taken ? ' (taken)' : ''), p.taken ? 'disabled' : '')).join('') +
+    btn('claim', 'Confirm my selection') + '</section>';
+  $('app').innerHTML = h + btn('refresh', 'Refresh', '', 'alt');
+}
+function reveal(s, id) {
+  const me = s.people.find(p => p.id === id);
+  $('app').innerHTML = '<section><h2>' + esc(me.name) + ', you’re giving to</h2><div class="gift" id="gift"><div class="lid"></div></div><p class="who">' + esc(s.to) + '</p>' + header(s) + btn('refresh', 'Done', '', 'alt') + '</section>';
+  setTimeout(() => $('gift') && $('gift').classList.add('open'), 1800);
+}
+
+/* Organiser */
+function admin(s) {
+  S = s;
+  header(s);
+  const name = id => esc((s.people.find(p => p.id === id) || {}).name);
+  const opts = s.people.map(p => '<option value="' + p.id + '">' + esc(p.name) + '</option>').join('');
+  const page = location.href.split('#')[0];
+  const link = (label, url) => '<label>' + label + '<input readonly value="' + esc(url) + '" onfocus="this.select()"></label>';
+  const rules = (kind, title, help, verb) => {
+    let r = '<section><h2>' + title + '</h2><p>' + help + '</p>';
+    if (!s.drawn) r += '<select id="' + kind + '" aria-label="Person">' + opts + '</select><div data-k="' + kind + '">' +
+      s.people.map(p => tick(p.id, esc(p.name))).join('') + '</div>' +
+      (kind === 'ex' ? tick('', '<i>Also block them from giving back to this person</i>', 'id="both"') : '') +
+      btn('set', 'Save ' + title.toLowerCase(), kind);
+    return r + Object.keys(s[kind]).map(id => '<div class="row"><span><b>' + name(id) + '</b> ' + verb + ' ' + s[kind][id].map(name).join(', ') + '</span>' +
+      (s.drawn ? '' : btn('clear', 'Clear', kind + ':' + id, 'alt')) + '</div>').join('') + '</section>';
+  };
+  let h = '<section><h2>Organiser dashboard</h2><input id="ename" placeholder="Event name" value="' + esc(s.name) + '"><input id="budget" placeholder="Gift budget" value="' + esc(s.budget) + '">' + btn('details', 'Save event') +
+    link('Share this with participants', page) + link('Your private link (never share)', page + '#k=' + KEY) + '</section>';
+  h += '<section><h2>Participants (' + s.people.length + ')</h2>';
+  if (!s.drawn) h += '<input id="names" placeholder="Names, separated by commas">' + btn('add', 'Add participants');
+  h += s.people.map(p => '<div class="row"><span>' +
+    (editing === p.id ? '<input id="rn" value="' + esc(p.name) + '">' : '<b>' + esc(p.name) + '</b>') + '<br>' +
+    (p.email ? esc(p.email) : 'Not claimed yet') + (p.opened ? ', opened ✅' : s.drawn ? ', not opened' : '') +
+    (s.drawn && show ? '<br>Gives to ' + name(p.to) : '') + '</span>' +
+    (s.drawn ? '' : (editing === p.id ? btn('saveName', 'Save name', p.id) : btn('rename', 'Rename', p.id, 'alt')) + btn('remove', 'Remove', p.id)) +
+    (p.email ? btn('release', 'Release email', p.id, 'alt') : '') + '</div>').join('') + '</section>';
+  h += rules('ex', 'Exclusions', 'Choose a person, then tick everyone they must not give to.', 'cannot give to');
+  h += rules('inc', 'Inclusions', 'Choose a person, then tick their possible matches. The draw picks one.', 'gets one of');
+  h += s.drawn ? btn('show', show ? 'Hide assignments' : 'View all assignments') + btn('undo', 'Undo draw', '', 'alt') : btn('draw', 'Generate the draw');
+  $('app').innerHTML = h + btn('refresh', 'Refresh', '', 'alt');
+  fill('ex');
+  fill('inc');
+}
+function fill(kind) {
+  const sel = $(kind);
+  if (!sel) return;
+  if (S.people.some(p => p.id === pick[kind])) sel.value = pick[kind];
+  pick[kind] = sel.value;
+  document.querySelectorAll('[data-k="' + kind + '"] input').forEach(c => {
+    c.checked = (S[kind][sel.value] || []).includes(c.value);
+    c.parentNode.hidden = c.value === sel.value;
+  });
+}
+$('app').onchange = e => {
+  if (e.target.tagName === 'SELECT') { pick[e.target.id] = e.target.value; fill(e.target.id); }
+};
+$('app').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const a = b.dataset.a, id = b.dataset.id;
+  if (!KEY) {
+    if (a === 'join') email = $('email').value;
+    if (a === 'open') return run(a, { email, id }, s => reveal(s, id));
+    const ids = checked('#app');
+    if (a === 'claim') {
+      if (!ids.length || ids.length > 2) return say('Pick one or two names.');
+      if (!sure(b)) return;
+    }
+    return run(a === 'claim' ? a : 'join', { email, ids }, guest);
+  }
+  if (a === 'show') { show = !show; return admin(S); }
+  if (a === 'rename') { editing = id; return admin(S); }
+  if (['remove', 'release', 'undo', 'draw', 'clear'].includes(a) && !sure(b)) return;
+  let act = a, d = { id };
+  if (a === 'details') d = { name: $('ename').value, budget: $('budget').value };
+  if (a === 'add') d.names = $('names').value;
+  if (a === 'saveName') { act = 'rename'; d.name = $('rn').value; }
+  if (a === 'set') {
+    act = 'set';
+    d = { kind: id, id: $(id).value, list: checked('[data-k="' + id + '"]'), both: id === 'ex' && $('both').checked };
+  }
+  if (a === 'clear') {
+    const [kind, who] = id.split(':');
+    act = 'set';
+    d = { kind, id: who, list: [] };
+  }
+  run(act, d, s => {
+    editing = '';
+    admin(s);
+    if (act !== 'refresh') { say('Saved ✓'); setTimeout(() => say(''), 2000); }
+  });
+};
+KEY ? run('get', {}, admin) : run('info', {}, start);
+
+/* Snow */
+const c = $('snow'), x = c.getContext('2d');
+const flakes = Array.from({ length: 90 }, () => [Math.random(), Math.random(), Math.random() * 2 + 1]);
+(function fall() {
+  if (c.width !== innerWidth || c.height !== innerHeight) { c.width = innerWidth; c.height = innerHeight; }
+  x.clearRect(0, 0, c.width, c.height);
+  x.fillStyle = '#ffffffb0';
+  flakes.forEach(f => {
+    f[1] = (f[1] + f[2] / 2000) % 1;
+    x.beginPath();
+    x.arc(f[0] * c.width + Math.sin(f[1] * 20) * 12, f[1] * c.height, f[2], 0, 7);
+    x.fill();
+  });
+  requestAnimationFrame(fall);
+})();
+</script>
+</body>
+</html>
