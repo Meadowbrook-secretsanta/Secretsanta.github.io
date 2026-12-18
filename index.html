@@ -7,7 +7,9 @@
 <script>
 const API = 'https://script.google.com/macros/s/AKfycbxpHbO4HbeOazHYaecP2ZHDyhYrgUma8w19EZ_j3ROZ_wn4SkEOVdmEZGpRvFyCTCm8fg/exec';
 </script>
-<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:linear-gradient(#03040b,#0b1533) fixed;color:#f5f7ff;font:17px/1.5 Nunito,sans-serif}
@@ -45,6 +47,12 @@ label.row input{width:26px;min-height:26px}label.row span{flex:1}
 input{color-scheme:dark}
 .small{font-size:.9rem;opacity:.85;text-align:center;margin:6px 0 12px}
 .gift ~ .small{opacity:0;transition:1s 1.2s}.gift.open ~ .small{opacity:.85}
+button.pick{background:#082417;border:1px solid #1d5a38}
+.mini{position:relative;width:56px;height:44px;margin:30px auto 6px;background:#b3263d;border-radius:4px}
+.mini .lid{position:absolute;left:-6px;top:-12px;width:68px;height:14px;background:#d0354e;border-radius:4px;animation:lift .6s forwards}
+@keyframes lift{to{transform:translateY(-26px) rotate(-18deg);opacity:0}}
+.who.pop{animation:rise .6s .5s both}
+@keyframes rise{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -72,20 +80,19 @@ const EV = (location.hash.match(/e=(\w+)/) || [])[1] || '';
 onhashchange = () => location.reload();
 const $ = id => document.getElementById(id);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-let S, email = '', show = false, editing = '';
+let S, email = '', show = false, editing = '', animate = '';
 const pick = { ex: '', inc: '' };
 const say = t => $('msg').textContent = t;
 const unload = () => { if ($('title').textContent.endsWith('loading…')) $('title').textContent = 'Secret Santa'; };
 const lock = v => document.querySelectorAll('button').forEach(b => b.disabled = v);
 const checked = sel => [...document.querySelectorAll(sel + ' input:checked')].map(c => c.value);
 
-function run(action, data, done) {
-  say('One moment…');
-  lock(true);
+function run(action, data, done, quiet) {
+  if (!quiet) { say('One moment…'); lock(true); }
   fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify({ key: KEY, action, data, ev: EV }) })
     .then(r => r.json())
-    .then(r => { lock(false); unload(); say(r.error || ''); if (!r.error) done(r.ok); },
-          () => { lock(false); unload(); say('Could not connect. Check your internet and try again.'); });
+    .then(r => { if (!quiet) lock(false); unload(); if (!quiet || r.error) say(r.error || ''); if (!r.error) done(r.ok); },
+          () => { if (!quiet) lock(false); unload(); say('Could not connect. Check your internet and try again.'); });
 }
 // Two taps instead of a pop-up box
 function sure(b) {
@@ -112,35 +119,30 @@ const tick = (value, label, extra) =>
   '<label class="row"><input type="checkbox" value="' + value + '" ' + (extra || '') + '><span>' + label + '</span></label>';
 
 /* Participant */
-function start(s) {
-  $('app').innerHTML = header(s) + '<section><label for="email">Your email address</label><input id="email" type="email" autocomplete="email">' +
+function form() {
+  $('app').innerHTML = '<div id="hdr"></div><section><label for="email">Your email address</label><input id="email" type="email" autocomplete="email">' +
     '<p>🔒 Your email will not be shared with anyone, and it won’t be shown to the organiser or other participants. Use the same email each time to get back to your gift.</p>' +
     btn('join', 'Continue') + '</section>';
 }
+function start(s) { if ($('hdr')) $('hdr').innerHTML = header(s); }
 function guest(s) {
   S = s;
   const mine = s.people.filter(p => p.mine);
   let h = header(s, mine.some(p => p.to));
   h += mine.map(p => '<section><h2>' + esc(p.name) + ', you are Secret Santa to' + (p.to ? '' : ' …') + '</h2>' +
-    (p.to ? '<p class="who shown">' + esc(p.to) + '</p>' + info(s)
+    (p.to ? (animate === p.id ? '<div class="mini"><div class="lid"></div></div>' : '') + '<p class="who shown' + (animate === p.id ? ' pop' : '') + '">' + esc(p.to) + '</p>' + info(s)
     : s.drawn ? btn('open', 'Open to reveal', p.id)
     : '<p>The draw hasn’t happened yet. Come back soon.</p>') +
     (p.to ? '' : btn('unclaim', 'Wrong name? Change it', p.id, 'alt')) + '</section>').join('');
+  animate = '';
   const left = mine.length ? s.left : 1;
   if (left > 0) h += '<section><h2>' + (mine.length ? 'Select another name' : 'Select your name') + '</h2>' +
     (mine.length ? '<p>You can select ' + left + ' more name' + (left > 1 ? 's' : '') + '.</p>' : '') +
     s.people.filter(p => !p.mine).map(p => p.taken ? '<div class="row"><span>' + esc(p.name) + ' (taken)</span></div>'
-      : btn('pick', esc(p.name), p.id, 'alt')).join('') + '</section>';
+      : btn('pick', esc(p.name), p.id, 'pick')).join('') + '</section>';
   $('app').innerHTML = h + btn('refresh', 'Refresh', '', 'alt');
   scrollTo({ top: 0, behavior: 'smooth' });
 }
-function reveal(s, id) {
-  const me = s.people.find(p => p.id === id);
-  $('app').innerHTML = '<section><h2>' + esc(me.name) + ', you are Secret Santa to</h2><div class="gift" id="gift"><div class="lid"></div></div><p class="who">' + esc(s.to) + '</p>' + header(s, true) + info(s) + btn('refresh', 'Done', '', 'alt') + '</section>';
-  scrollTo({ top: 0, behavior: 'smooth' });
-  setTimeout(() => $('gift') && $('gift').classList.add('open'), 1800);
-}
-
 /* Organiser */
 function admin(s) {
   S = s;
@@ -205,7 +207,7 @@ $('app').onclick = e => {
   const a = b.dataset.a, id = b.dataset.id;
   if (!KEY) {
     if (a === 'join') email = $('email').value;
-    if (a === 'open') return run(a, { email, id }, s => reveal(s, id));
+    if (a === 'open') { animate = id; return run(a, { email, id }, guest); }
     if (a === 'unclaim') return run(a, { email, id }, guest);
     if (a === 'pick') return run('claim', { email, id }, guest);
     return run('join', { email }, guest);
@@ -235,11 +237,11 @@ $('app').onclick = e => {
     if (act !== 'refresh') { say('Saved ✓'); setTimeout(() => say(''), 2000); }
   });
 };
-KEY ? (EV ? run('get', {}, admin) : run('list', {}, home)) : run('info', {}, start);
+KEY ? (EV ? run('get', {}, admin) : run('list', {}, home)) : (form(), run('info', {}, start, true));
 
 /* Snow */
 const c = $('snow'), x = c.getContext('2d');
-const flakes = Array.from({ length: 90 }, () => [Math.random(), Math.random(), Math.random() * 2 + 1]);
+const flakes = Array.from({ length: 40 }, () => [Math.random(), Math.random(), Math.random() * 2 + 1]);
 (function fall() {
   if (c.width !== innerWidth || c.height !== innerHeight) { c.width = innerWidth; c.height = innerHeight; }
   x.clearRect(0, 0, c.width, c.height);
