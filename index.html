@@ -181,13 +181,12 @@ $('app').onclick = e => {
     const ids = checked('#app');
     if (a === 'claim') {
       if (!ids.length || ids.length > 2) return say('Pick one or two names.');
-      if (!sure(b)) return;
     }
     return run(a === 'claim' ? a : 'join', { email, ids }, guest);
   }
   if (a === 'show') { show = !show; return admin(S); }
   if (a === 'rename') { editing = id; return admin(S); }
-  if (['remove', 'release', 'undo', 'draw', 'clear'].includes(a) && !sure(b)) return;
+  if (['remove', 'release', 'undo'].includes(a) && !sure(b)) return;
   let act = a, d = { id };
   if (a === 'details') d = { name: $('ename').value, budget: $('budget').value };
   if (a === 'add') d.names = $('names').value;
