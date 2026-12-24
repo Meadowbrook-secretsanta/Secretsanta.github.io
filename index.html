@@ -138,7 +138,7 @@ function guest(s) {
   const left = mine.length ? s.left : 1;
   if (left > 0) h += '<section><h2>' + (mine.length ? 'Select another name' : 'Select your name') + '</h2>' +
     (mine.length ? '<p>You can select ' + left + ' more name' + (left > 1 ? 's' : '') + '.</p>' : '') +
-    s.people.filter(p => !p.mine).map(p => p.taken ? '<div class="row"><span>' + esc(p.name) + ' (taken)</span></div>'
+    s.people.filter(p => !p.mine).map(p => p.taken ? '<div class="row"><span>' + esc(p.name) + (p.opened ? ' (opened)' : ' (taken)') + '</span></div>'
       : btn('pick', esc(p.name), p.id, 'pick')).join('') + '</section>';
   $('app').innerHTML = h + btn('refresh', 'Refresh', '', 'alt');
   scrollTo({ top: 0, behavior: 'smooth' });
